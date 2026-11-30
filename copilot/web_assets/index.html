@@ -7,13 +7,31 @@
   <title>FinServe Compliance Copilot</title>
   <link rel="stylesheet" href="/chat.css">
   <script src="/chat.js" defer></script>
+  <script src="/library.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <div class="brand"><span class="mark" aria-hidden="true">F</span><div><strong>FinServe</strong><span>Compliance Copilot</span></div></div>
-    <button id="reset" type="button" class="secondary">New chat</button>
+    <div class="top-actions">
+      <button id="documents" type="button" class="secondary" aria-controls="library" aria-expanded="false">Documents</button>
+      <button id="reset" type="button" class="secondary">New chat</button>
+    </div>
   </header>
   <main>
+    <section id="library" class="library" hidden aria-labelledby="library-title">
+      <h1 id="library-title">Uploaded documents</h1>
+      <form id="upload-form">
+        <label>Document<input name="file" type="file" accept=".pdf,.docx,.html" required></label>
+        <label>Title<input name="title" maxlength="200" required></label>
+        <label>Issuer<input name="issuer" maxlength="120" required></label>
+        <label>Version<input name="version" maxlength="40" required></label>
+        <label>Document type<select name="document_type"><option value="internal policy">Internal policy</option><option>SOP</option><option value="regulation">Regulation</option></select></label>
+        <label>Effective date<input name="effective_date" type="date" required></label>
+        <button type="submit">Upload and index</button>
+      </form>
+      <p id="library-status" role="status"></p>
+      <ul id="document-list"></ul>
+    </section>
     <section class="workspace" aria-label="Policy chat">
       <div id="welcome" class="welcome">
         <h1>Ask about FinServe policy</h1>

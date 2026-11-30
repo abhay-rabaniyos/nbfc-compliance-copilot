@@ -110,3 +110,11 @@ From the RAG folder, start the model and browser app:
 Open [local chat](http://127.0.0.1:8765/). Select **Personal loan fees**, then ask **“And for ₹100,001?”**. The app carries the loan-fee topic forward, shows the search question, and returns **₹1,499 before taxes**. Expand the citation to see the row on page 2, section 2.1. Select **KYC evidence** and ask **“And for a minor?”** to see Granite rewrite a follow-up and retrieve the minor applicant procedure in section 5.2.
 
 The app uses the synthetic catalog by default. Set `--catalog data/rbi/catalog.json` to use the expanded catalog after installing the OCR dependencies. Each tab keeps its conversation in memory. **New chat** or a page refresh clears the transcript. The app sends the last four resolved questions to the local rewrite step as context.
+
+## Stage 5. Document administration and feedback
+
+Open **Documents** in the browser chat and upload [the fictional loan register SOP](data/synthetic/demo-register-upload.html). Enter a title, issuer, version, and effective date. When the document is ready, ask **“When must staff reconcile the FinServe demo loan register?”** The verified demo returned **every Friday** and cited the uploaded document.
+
+Expand the citation, then use **Helpful** or **Needs work** to save a rating and an optional comment. Re-indexing rebuilds the passages from the saved file. Retiring an upload removes it from subsequent searches, and Restore puts it back. The built-in catalog is managed through its JSON file.
+
+The upload limit is 25 MiB. Supported formats are PDF, DOCX, and HTML. The local SQLite database at `.local/library.sqlite` stores uploads, index text, and feedback linked to answer IDs and citation metadata. `--database` selects a separate database for testing. Use `GET /api/feedback` on localhost to review saved feedback.

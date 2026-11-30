@@ -9,7 +9,8 @@ from urllib.parse import urlsplit
 from .answer import answer
 from .conversation import MAX_HISTORY, MAX_QUESTION, standalone_question
 from .encoder import Encoder
-from .ingest import DATA, load_passages
+from .ingest import DATA, LOCAL, load_passages
+from .library import Library, UPLOAD_LIMIT
 from .local_model import LlamaCpp
 from .reranker import Reranker
 
@@ -18,15 +19,17 @@ STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/chat.css": ("chat.css", "text/css; charset=utf-8"),
     "/chat.js": ("chat.js", "text/javascript; charset=utf-8"),
+    "/library.js": ("library.js", "text/javascript; charset=utf-8"),
 }
 
 
 class Chat:
-    def __init__(self, passages, model, encoder, reranker):
+    def __init__(self, passages, model, encoder, reranker, library=None):
         self.passages = passages
         self.model = model
         self.encoder = encoder
         self.reranker = reranker
+        self.library = library
         self.inference_lock = Lock()
 
     def ask(self, payload):
@@ -42,10 +45,11 @@ class Chat:
             raise ValueError("Invalid conversation history.")
         with self.inference_lock:
             query = standalone_question(question.strip(), history, self.model)
-            passages = self.passages
+            passages = self.passages + (self.library.passages() if self.library else [])
             result = answer(query, passages, self.model, encoder=self.encoder,
                             reranker=self.reranker)
-        return {**result, "search_question": query}
+        answer_id = self.library.record_answer(result["citations"]) if self.library else None
+        return {**result, "search_question": query, "answer_id": answer_id}
 
 
 class ChatHandler(BaseHTTPRequestHandler):
@@ -72,6 +76,12 @@ class ChatHandler(BaseHTTPRequestHandler):
             self.send_json({"error": "Open the chat from localhost."}, 403)
             return
         route = urlsplit(self.path).path
+        if route == "/api/documents":
+            self.send_json({"documents": self.server.chat.library.documents()})
+            return
+        if route == "/api/feedback":
+            self.send_json({"feedback": self.server.chat.library.feedback()})
+            return
         asset = STATIC.get(route)
         if not asset:
             self.send_json({"error": "Page not found."}, 404)
@@ -85,7 +95,7 @@ class ChatHandler(BaseHTTPRequestHandler):
             self.send_json({"error": "Send chat requests from the local app."}, 403)
             return
         route = self.path
-        if route != "/api/chat":
+        if route not in {"/api/chat", "/api/documents", "/api/documents/manage", "/api/feedback"}:
             self.send_json({"error": "Endpoint not found."}, 404)
             return
         if self.headers.get_content_type() != "application/json":
@@ -93,7 +103,7 @@ class ChatHandler(BaseHTTPRequestHandler):
             return
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            limit = 32768
+            limit = 4 * ((UPLOAD_LIMIT + 2) // 3) + 4096 if route == "/api/documents" else 32768
             if size > limit:
                 self.send_json({"error": "The request exceeds the allowed size."}, 413)
                 return
@@ -106,7 +116,17 @@ class ChatHandler(BaseHTTPRequestHandler):
             self.send_json({"error": "Invalid JSON chat request."}, 400)
             return
         try:
-            result = self.server.chat.ask(payload)
+            chat = self.server.chat
+            if route == "/api/chat":
+                result = chat.ask(payload)
+            elif route == "/api/documents":
+                result = {"id": chat.library.upload(payload)}
+            elif route == "/api/documents/manage":
+                chat.library.manage(payload.get("id"), payload.get("action"))
+                result = {"saved": True}
+            else:
+                chat.library.rate(payload)
+                result = {"saved": True}
         except ValueError as error:
             self.send_json({"error": str(error)}, 400)
         except (RuntimeError, OSError):
@@ -119,8 +139,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--catalog", type=Path, default=DATA / "catalog.json")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--database", type=Path, default=LOCAL / "library.sqlite")
     args = parser.parse_args()
-    chat = Chat(list(load_passages(args.catalog)), LlamaCpp(), Encoder(), Reranker())
+    chat = Chat(list(load_passages(args.catalog)), LlamaCpp(), Encoder(), Reranker(),
+                Library(args.database))
     with ThreadingHTTPServer(("127.0.0.1", args.port), ChatHandler) as server:
         server.chat = chat
         print(f"Local chat: http://127.0.0.1:{server.server_port}", flush=True)

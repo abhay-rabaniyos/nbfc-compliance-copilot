@@ -65,6 +65,7 @@ async function ask(text) {
       turn.append(element("p", "Searched for “" + result.search_question + "”", "query"));
     }
     result.citations.forEach((citation, index) => addCitation(turn, citation, index));
+    if (result.answer_id) addFeedback(turn, result.answer_id);
     history = [...history, result.search_question].slice(-4);
     status.textContent = "";
     turn.scrollIntoView({ block: "nearest" });

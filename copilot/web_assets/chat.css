@@ -45,3 +45,14 @@ textarea{width:100%;resize:vertical;border:1px solid #9db5be;border-radius:.6rem
 .status{font-size:.875rem;color:#47616d;margin:.35rem 0 0;min-height:1.3rem}
 .status.error{color:#a12532}
 @media(max-width:630px){.prompts{grid-template-columns:1fr}.turn{max-width:100%}.workspace{min-height:calc(100dvh - 6rem)}}
+.top-actions{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end}
+.library{background:#fff;border:1px solid #d3dfe4;border-radius:1rem;padding:clamp(1rem,4vw,2rem);margin-bottom:1rem}
+.library h1{margin:0 0 1rem;font-size:1.5rem}
+#upload-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.85rem;align-items:end}
+#upload-form input,#upload-form select{display:block;width:100%;margin-top:.25rem;padding:.5rem;font:inherit;border:1px solid #9db5be;border-radius:.5rem;background:#fff}
+#upload-form button,.document-actions button,.feedback button{padding:.45rem .7rem;border:1px solid #86aaa9;border-radius:.45rem;background:#edf7f4;color:#164f49;font:inherit}
+#document-list{list-style:none;padding:0;margin:0}
+#document-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem;border-top:1px solid #d3dfe4;padding:.7rem 0}
+.document-actions,.feedback{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
+.feedback{margin-top:.75rem;font-size:.875rem}
+.feedback input{font:inherit;padding:.35rem .5rem;border:1px solid #9db5be;border-radius:.4rem;max-width:100%}
