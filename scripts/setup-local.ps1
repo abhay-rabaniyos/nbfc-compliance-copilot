@@ -17,10 +17,10 @@ if (-not (Test-Path -LiteralPath '.local/venv/Scripts/python.exe')) {
     uv venv --python $PythonExecutable .local/venv
     if ($LASTEXITCODE) { throw 'Unable to create the local Python environment.' }
 }
-uv pip install --python .local/venv/Scripts/python.exe -r requirements.txt
+uv pip install --python .local/venv/Scripts/python.exe -c constraints.txt -r requirements.txt
 if ($LASTEXITCODE) { throw 'Unable to install the local Python dependencies.' }
 if ($WithOcr) {
-    uv pip install --python .local/venv/Scripts/python.exe -r requirements-ocr.txt
+    uv pip install --python .local/venv/Scripts/python.exe -c constraints.txt -r requirements-ocr.txt
     if ($LASTEXITCODE) { throw 'Unable to install the local OCR dependencies.' }
     $OcrDirectory = Join-Path $Local 'ocr'
     $English = Join-Path $OcrDirectory 'english.onnx'

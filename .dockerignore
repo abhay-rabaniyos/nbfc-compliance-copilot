@@ -1,0 +1,12 @@
+**
+!copilot/
+!copilot/**
+!data/
+!data/catalog.json
+!data/synthetic/
+!data/synthetic/**
+!constraints.txt
+!requirements.txt
+!requirements-reranker.txt
+**/__pycache__
+**/*.pyc

@@ -1,3 +1,5 @@
+param([switch]$ModelOnly)
+
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $Root
@@ -10,7 +12,7 @@ $env:TMP = $env:TEMP
 New-Item -ItemType Directory -Force $Runtime, $Downloads, $Models, $env:TEMP | Out-Null
 
 $Server = Get-ChildItem -LiteralPath $Runtime -Filter 'llama-server.exe' -Recurse | Select-Object -First 1
-if (-not $Server) {
+if (-not $ModelOnly -and -not $Server) {
     $Archive = Join-Path $Downloads 'llama-vulkan.zip'
     if (-not (Test-Path -LiteralPath $Archive) -or (Get-Item -LiteralPath $Archive).Length -ne 39145625) {
         curl.exe -fsSL --continue-at - --connect-timeout 15 --max-time 300 --output $Archive https://github.com/ggml-org/llama.cpp/releases/download/b12758/llama-b12758-bin-win-vulkan-x64.zip
@@ -35,4 +37,4 @@ if (-not (Test-Path -LiteralPath $Model)) {
 if ((Get-FileHash -LiteralPath $Model -Algorithm SHA256).Hash.ToLowerInvariant() -ne $Digest) {
     throw 'Granite checksum mismatch.'
 }
-& (Join-Path $PSScriptRoot 'start-llama.ps1')
+if (-not $ModelOnly) { & (Join-Path $PSScriptRoot 'start-llama.ps1') }

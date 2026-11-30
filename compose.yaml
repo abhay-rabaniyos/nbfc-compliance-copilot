@@ -1,0 +1,42 @@
+services:
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:01f079003282151449ae212b690633a1493c892d1828e69f5cf6adbb4e76e2ef
+    platform: linux/amd64
+    command:
+      - --host
+      - 0.0.0.0
+      - --port
+      - "11436"
+      - --model
+      - /models/ibm-granite_granite-3.3-2b-instruct-Q4_K_M.gguf
+      - --alias
+      - granite-3.3-2b
+      - --ctx-size
+      - "4096"
+      - --parallel
+      - "1"
+      - --jinja
+    volumes:
+      - ./.local/models:/models:ro
+
+  app:
+    build: .
+    platform: linux/amd64
+    depends_on:
+      - llama
+    environment:
+      COPILOT_LLAMA_HOST: llama
+    ports:
+      - "127.0.0.1:8765:8765"
+    command: ["--catalog", "${COPILOT_CATALOG:-data/catalog.json}"]
+    volumes:
+      - ./.local/encoder:/app/.local/encoder:ro
+      - ./.local/reranker:/app/.local/reranker:ro
+      - ./.local/compose-state:/state
+      - ./data:/app/data:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8765/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 40s

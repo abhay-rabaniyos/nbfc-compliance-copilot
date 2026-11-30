@@ -2,6 +2,31 @@
 
 A local RAG portfolio project for a fictional Indian non-banking financial company. The starter library contains nine synthetic policy documents and three additional image-only OCR fixtures can be generated. The demo uses fictional policy and customer-free examples. Regulatory source collection is a separate milestone.
 
+## Quick start on Windows
+
+Prerequisites are PowerShell, `uv` on PATH, and an x64 CPU supporting AVX2. First-time setup downloads Python dependencies, local models, and the Windows llama.cpp runtime into `.local`. Subsequent launches can run offline.
+
+```powershell
+.\scripts\bootstrap.ps1
+& .local\venv\Scripts\python.exe -m copilot.web
+```
+
+Open [the local chat](http://127.0.0.1:8765/). After the first setup, use `./scripts/start-llama.ps1` before launching the app. Pass `-WithOcr` to bootstrap to enable image-only PDFs on Windows. [Two-minute walkthrough and interview notes](docs/demo.md)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    B[Browser chat] --> S[Local Python server]
+    S --> R[BM25 and MiniLM retrieval]
+    R --> C[Cross-encoder reranking]
+    C --> M[Granite through llama.cpp]
+    M --> V[Quote and citation validation]
+    V --> B
+    S --> D[(Local SQLite)]
+    D --> R
+```
+
 ## Stage 1. Read and cite a fee table
 
 Demo question: **What is the processing fee for a personal loan of INR 75,000?**
@@ -84,7 +109,7 @@ The calibrated run passed **43 of 50** exact-answer and citation checks on the s
 ./scripts/setup-local.ps1 -SkipModels -WithOcr
 ./scripts/setup-reranker.ps1
 $Python = '.local/venv/Scripts/python.exe'
-& $Python scripts/generate_demo_pdfs.py
+& $Python scripts/generate_demo_pdfs.py --scans-only
 & $Python scripts/fetch_rbi.py
 & $Python -m copilot --catalog data/rbi/catalog.json --keyword-only --rerank --search "What is the cooling-off period for a digital loan?"
 & $Python -m copilot --catalog data/rbi/catalog.json --document rbi-digital-lending --runtime llama-cpp --embedding onnx --rerank --ask "What do the RBI Digital Lending Directions say about the cooling-off period?"
@@ -131,7 +156,41 @@ Traces share the answer ID used by feedback. They include the original and rewri
 
 The rerun passed **43 of 50** cases, including **4 of 8** two-document cases and **10 of 10** refusals. All 16 expected sources for the two-document cases were ranked. Five were filtered before Granite received them, and the other 11 were cited. These results point to candidate selection as the next area to improve. The benchmark uses the same fictional cases used to tune the confidence settings.
 
-## Later milestones
+## Stage 7. Package and verify the local demo
 
-- Remaining work includes reproducible packaging, evaluation on a larger corpus, and improving multi-document answer coverage.
-- Public RBI files should be kept under the ignored `data/rbi/` directory. Synthetic source documents, code, and the starter benchmark can be committed. No model weights, runtimes, embeddings, or local traces belong in Git.
+### Docker Compose
+
+The Compose setup uses x64 Linux containers and CPU inference. Only the web app publishes a host port, bound to `127.0.0.1:8765`. The model server is reachable from the app on the Compose network. Docker stores images in its local engine storage. The model files, source documents, and browser database are bind-mounted from this repository.
+
+```powershell
+.\scripts\bootstrap.ps1 -ContainerAssets
+Copy-Item .env.example .env
+docker compose config --quiet
+docker compose up --build --wait
+```
+
+Open [the local chat](http://127.0.0.1:8765/). Stop the stack with `docker compose down`. Its database persists in `.local/compose-state`. Use the Windows instructions above for the verified native GPU path.
+
+### Verify a checkout
+
+Launch the local model, then run the app with a separate database for the smoke test:
+
+```powershell
+& .local\venv\Scripts\python.exe -m copilot.web --port 8769 --database .local/smoke.sqlite
+```
+
+In a second terminal:
+
+```powershell
+& .local\venv\Scripts\python.exe -m unittest discover -s tests
+& .local\venv\Scripts\python.exe scripts/smoke_local.py --port 8769 --with-admin
+```
+
+The smoke test uses synthetic questions and documents. It verifies readiness, both fee amounts and page citations, a Granite answer and its trace, upload, re-index, retire, restore, and saved feedback.
+
+### Known limits
+
+- The starter evaluation passed 43 of 50 cases. Multi-document coverage and an independent evaluation on the larger corpus remain open.
+- The collected RBI snapshots are mostly HTML and cite official sections. The brief's original 400 PDF-page target remains open.
+- Public RBI downloads, model weights, runtime packages, evaluation outputs, and local databases are ignored by Git.
+- The official Compose CLI validated the configuration. A running Docker Engine is needed to verify container startup.

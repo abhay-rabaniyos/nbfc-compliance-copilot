@@ -1,18 +1,23 @@
 """Generate answers or vectors through loopback inference servers."""
 import hashlib
 import json
+import os
 import urllib.error
 import urllib.request
 
 from .ingest import LOCAL
 
 
-def post_json(port, route, body, service):
+def local_client():
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def post_json(port, route, body, service, *, host="127.0.0.1"):
     request = urllib.request.Request(
-        f"http://127.0.0.1:{port}/{route}", data=json.dumps(body).encode(),
+        f"http://{host}:{port}/{route}", data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json"},
     )
-    client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    client = local_client()
     try:
         with client.open(request, timeout=120) as response:
             return json.load(response)
@@ -62,6 +67,19 @@ class LlamaCpp:
     def __init__(self, chat="granite-3.3-2b"):
         self.chat_model = chat
         self.last_usage = None
+        self.host = os.environ.get("COPILOT_LLAMA_HOST", "127.0.0.1")
+        if self.host not in {"127.0.0.1", "llama"}:
+            raise ValueError("COPILOT_LLAMA_HOST must be 127.0.0.1 or the Compose service llama.")
+        self.port = int(os.environ.get("COPILOT_LLAMA_PORT", "11436"))
+        if not 1 <= self.port <= 65535:
+            raise ValueError("COPILOT_LLAMA_PORT must be between 1 and 65535.")
+
+    def healthy(self):
+        try:
+            with local_client().open(f"http://{self.host}:{self.port}/health", timeout=2) as response:
+                return json.load(response).get("status") == "ok"
+        except (OSError, ValueError):
+            return False
 
     def ask(self, question, passages):
         messages, schema = prompt_with_schema(question, passages)
@@ -87,11 +105,11 @@ class LlamaCpp:
 
     def complete(self, messages, schema, max_tokens):
         self.last_usage = None
-        result = post_json(11436, "v1/chat/completions", {
+        result = post_json(self.port, "v1/chat/completions", {
             "model": self.chat_model, "messages": messages,
             "response_format": {"type": "json_schema", "schema": schema},
             "temperature": 0, "max_tokens": max_tokens, "stream": False,
-        }, "llama.cpp")
+        }, "llama.cpp", host=self.host)
         usage = result.get("usage")
         if usage:
             self.last_usage = {key: usage[key] for key in

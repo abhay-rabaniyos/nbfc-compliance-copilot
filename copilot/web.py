@@ -2,6 +2,7 @@
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 from threading import Lock
 from time import perf_counter
@@ -85,6 +86,10 @@ class ChatHandler(BaseHTTPRequestHandler):
             self.send_json({"error": "Open the chat from localhost."}, 403)
             return
         route = urlsplit(self.path).path
+        if route == "/health":
+            ready = self.server.chat.model.healthy()
+            self.send_json({"status": "ready" if ready else "starting"}, 200 if ready else 503)
+            return
         if route.startswith("/api/traces/"):
             trace = self.server.chat.library.trace(route.removeprefix("/api/traces/"))
             self.send_json(trace if trace else {"error": "Trace not found."}, 200 if trace else 404)
@@ -152,11 +157,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--catalog", type=Path, default=DATA / "catalog.json")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--bind", choices=("127.0.0.1", "0.0.0.0"), default="127.0.0.1")
     parser.add_argument("--database", type=Path, default=LOCAL / "library.sqlite")
     args = parser.parse_args()
+    if args.bind != "127.0.0.1" and os.environ.get("COPILOT_LLAMA_HOST") != "llama":
+        parser.error("Non-loopback binding is reserved for the Compose service.")
     chat = Chat(list(load_passages(args.catalog)), LlamaCpp(), Encoder(), Reranker(),
                 Library(args.database))
-    with ThreadingHTTPServer(("127.0.0.1", args.port), ChatHandler) as server:
+    with ThreadingHTTPServer((args.bind, args.port), ChatHandler) as server:
         server.chat = chat
         print(f"Local chat: http://127.0.0.1:{server.server_port}", flush=True)
         try:

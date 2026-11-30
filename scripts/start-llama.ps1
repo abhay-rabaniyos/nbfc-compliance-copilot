@@ -1,4 +1,5 @@
-param([string]$ModelPath, [string]$ModelAlias = 'granite-3.3-2b', [switch]$Cpu)
+param([string]$ModelPath, [string]$ModelAlias = 'granite-3.3-2b', [switch]$Cpu,
+      [ValidateRange(1, 65535)][int]$Port = 11436)
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
@@ -14,13 +15,13 @@ if (-not $ModelPath) {
     $ModelPath = Join-Path $Local 'models/ibm-granite_granite-3.3-2b-instruct-Q4_K_M.gguf'
 }
 $Model = (Get-Item -LiteralPath $ModelPath -ErrorAction Stop).FullName
-$Health = 'http://127.0.0.1:11436/health'
+$Health = "http://127.0.0.1:$Port/health"
 try {
     Invoke-RestMethod -Uri $Health -TimeoutSec 1 -ErrorAction Stop | Out-Null
     return
 } catch {
     $Layers = if ($Cpu) { 0 } else { 99 }
-    $Arguments = @('--host', '127.0.0.1', '--port', '11436', '--model', ('"{0}"' -f $Model),
+    $Arguments = @('--host', '127.0.0.1', '--port', $Port, '--model', ('"{0}"' -f $Model),
         '--alias', $ModelAlias, '--ctx-size', '4096', '--threads', '6',
         '--n-gpu-layers', $Layers, '--parallel', '1', '--cors-origins', 'localhost', '--jinja')
     if (-not $Cpu) {

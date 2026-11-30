@@ -1,4 +1,5 @@
 """Regenerate fictional fee schedules and three image-only OCR exercises."""
+import argparse
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -48,14 +49,17 @@ def scan(filename, title, lines):
 
 
 if __name__ == "__main__":
-    fee_pdf("fee-schedule.pdf", "2.0", "2026-01-01", [
-        ("Up to 50,000 inclusive", "499"),
-        ("Above 50,000 through 100,000 inclusive", "899"),
-        ("Above 100,000 through 300,000 inclusive", "1,499"),
-    ])
-    fee_pdf("fee-schedule-archive.pdf", "1.0", "2025-01-01", [
-        ("Above 50,000 through 100,000 inclusive", "749"),
-    ])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scans-only", action="store_true", help="Generate the ignored OCR fixtures.")
+    if not parser.parse_args().scans_only:
+        fee_pdf("fee-schedule.pdf", "2.0", "2026-01-01", [
+            ("Up to 50,000 inclusive", "499"),
+            ("Above 50,000 through 100,000 inclusive", "899"),
+            ("Above 100,000 through 300,000 inclusive", "1,499"),
+        ])
+        fee_pdf("fee-schedule-archive.pdf", "1.0", "2025-01-01", [
+            ("Above 50,000 through 100,000 inclusive", "749"),
+        ])
     (ROOT / "generated").mkdir(exist_ok=True)
     scan("branch-checklist.pdf", "FinServe Branch Closing Checklist", [
         "10.1 Closing verification", "A second employee initials the closing register.",

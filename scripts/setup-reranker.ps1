@@ -7,7 +7,7 @@ $env:TMP = $env:TEMP
 if (-not (Test-Path -LiteralPath '.local/venv/Scripts/python.exe')) {
     throw 'Run scripts/setup-local.ps1 -SkipModels first.'
 }
-uv pip install --python .local/venv/Scripts/python.exe -r requirements-reranker.txt
+uv pip install --python .local/venv/Scripts/python.exe -c constraints.txt -r requirements-reranker.txt
 if ($LASTEXITCODE) { throw 'Unable to install cross-encoder dependencies.' }
 
 New-Item -ItemType Directory -Force $env:TEMP, '.local/reranker', '.local/encoder' | Out-Null
