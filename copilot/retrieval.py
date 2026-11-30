@@ -31,6 +31,44 @@ def bm25(question, passages):
     return sorted(scored, key=lambda hit: -hit[1])
 
 
-def retrieve(question, passages, archive=False, limit=6):
-    status = "superseded" if archive else "active"
-    return bm25(question, [p for p in passages if p.status == status])[:limit]
+def fuse(*rankings):
+    scores = Counter()
+    by_id = {}
+    for ranking in rankings:
+        for rank, (passage, _) in enumerate(ranking, 1):
+            scores[passage.id] += 1 / (60 + rank)
+            by_id[passage.id] = passage
+    return [(by_id[key], score) for key, score in scores.most_common()]
+
+
+def cosine(left, right):
+    return math.fsum(a * b for a, b in zip(left, right, strict=True)) / (
+        math.hypot(*left) * math.hypot(*right) or 1
+    )
+
+
+def retrieve(question, passages, model=None, archive=False, limit=6, *,
+             strategy=None, reranker=None):
+    strategy = strategy or ("hybrid" if model is not None else "keyword")
+    eligible = [p for p in passages if p.status == ("superseded" if archive else "active")]
+    if not eligible:
+        return []
+    shortlist_size = max(25, limit)
+    rankings = []
+    if strategy in {"keyword", "hybrid"}:
+        rankings.append(bm25(question, eligible)[:shortlist_size])
+    if strategy in {"vector", "hybrid"}:
+        if model is None:
+            raise ValueError(f"{strategy} retrieval requires a local embedding model.")
+        query_vector = model.embed([question])[0]
+        vectors = model.passage_vectors(eligible)
+        semantic = sorted(
+            ((passage, cosine(query_vector, vector))
+             for passage, vector in zip(eligible, vectors, strict=True)),
+            key=lambda hit: -hit[1],
+        )
+        rankings.append(semantic[:shortlist_size])
+    if not rankings:
+        raise ValueError(f"Unknown retrieval strategy: {strategy}")
+    shortlist = (fuse(*rankings) if len(rankings) > 1 else rankings[0])[:shortlist_size]
+    return (reranker(question, shortlist) if reranker else shortlist)[:limit]

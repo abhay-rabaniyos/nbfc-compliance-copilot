@@ -44,10 +44,42 @@ def fee_answer(principal, hits):
     return None
 
 
-def answer(question, passages, archive=False):
-    hits = retrieve(question, passages, archive=archive)
-    fee = fee_answer(requested_principal(question), hits)
-    if fee is None:
-        return {"answer": REFUSAL, "citations": []}
-    message, passage, quote = fee
-    return {"answer": message + " [1]", "citations": [{**asdict(passage), "quote": quote}]}
+def answer(question, passages, model=None, archive=False, *, strategy=None, reranker=None,
+           encoder=None):
+    hits = retrieve(question, passages, encoder or model, archive,
+                    strategy=strategy, reranker=reranker)
+    claims = []
+    principal = requested_principal(question)
+    fee = fee_answer(principal, hits)
+    if fee:
+        claims.append(fee)
+    elif model is not None and hits and principal is None:
+        candidate_hits = hits
+        if reranker is not None:
+            top_score = hits[0][1]
+            candidate_hits = [entry for entry in hits if top_score >= MIN_RERANK_SCORE
+                              and entry[1] >= top_score - RERANK_CANDIDATE_MARGIN]
+        candidates = [passage for passage, _ in candidate_hits]
+        selected = model.ask(question, candidates) if candidates else []
+        seen_quotes = set()
+        for claim in selected:
+            if not isinstance(claim, dict):
+                continue
+            index = claim.get("source")
+            quote = claim.get("quote")
+            if type(index) is not int or not 1 <= index <= len(candidates):
+                continue
+            if not isinstance(quote, str):
+                continue
+            quote = quote.strip()
+            passage = candidates[index - 1]
+            if len(quote) >= 8 and quote in passage.text and (index, quote) not in seen_quotes:
+                claims.append((quote, passage, quote))
+                seen_quotes.add((index, quote))
+    result = {
+        "answer": " ".join(f"{statement} [{i}]" for i, (statement, _, _) in enumerate(claims, 1))
+        or REFUSAL,
+        "citations": [{**asdict(passage), "quote": quote} for _, passage, quote in claims],
+        "retrieval": [{"id": p.id, "score": round(score, 6)} for p, score in hits],
+    }
+    return result

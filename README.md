@@ -27,3 +27,36 @@ $Python = '.local/venv/Scripts/python.exe'
 ```
 
 The keyword-only baseline handles the demo's structured fee lookup and refuses other questions. The five starter checks cover the current rate, boundary amounts, the archived rate, and a question without supporting evidence. They passed with the bundled Python environment during development.
+
+## Stage 2. Search by meaning and rerank the evidence
+
+Demo question: **What must a FinServe recovery agent say when introducing themselves?**
+
+1. BM25 ranks the passages using shared words such as “recovery” and “agent.”
+2. MiniLM encodes the question and each passage as vectors and ranks them by cosine similarity.
+3. Reciprocal rank fusion adds `1 / (60 + rank)` for each list in which a passage appears. The optional cross-encoder reads the question and each of the top 25 candidates together to rescore them.
+4. In the measured run, the top result was **FinServe Collections Code of Conduct, section 4.1**, with this evidence: “A recovery agent introduces themselves by name, gives the agency name and states they represent FinServe Capital.”
+
+```powershell
+./scripts/setup-local.ps1 -SkipModels
+./scripts/setup-reranker.ps1
+$Python = '.local/venv/Scripts/python.exe'
+& $Python -m copilot --no-llm --embedding onnx --rerank --search "What must a FinServe recovery agent say when introducing themselves?"
+```
+
+### Retrieval benchmark
+
+The 50 labeled synthetic questions include 40 with expected evidence and 10 with no supporting source. Eight questions require evidence from two distinct documents. This benchmark measures ranking and excludes answer generation. The p95 timings exclude source ingestion and model loading.
+
+| Strategy | Recall@5 | MRR@6 | Both sources in top 3 | p95 retrieval |
+| --- | ---: | ---: | ---: | ---: |
+| Keyword | 100% | 0.975 | 8/8 | 0.2 ms |
+| Vector | 100% | 0.975 | 7/8 | 4.2 ms |
+| Hybrid | 100% | 0.975 | 8/8 | 5.0 ms |
+| Hybrid with cross-encoder | 100% | 0.975 | 8/8 | 68 ms |
+
+For the question that combines an incomplete MSME cash-flow review with a gold packet inventory mismatch, vector search ranked the second source fourth. Hybrid put both sources in the top three. Keyword alone matched hybrid on this small corpus. Reranking added about 63 ms at p95 without improving the measured evidence coverage. The regulatory corpus is substantially larger and needs its own labeled benchmark.
+
+```powershell
+& $Python -m copilot --no-llm --embedding onnx --rerank --compare without-reranking --evaluate data/golden-evaluation.json --retrieval-only --report-dir .local/reports/rerank
+```
