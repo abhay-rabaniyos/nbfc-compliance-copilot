@@ -61,6 +61,7 @@ class Ollama:
 class LlamaCpp:
     def __init__(self, chat="granite-3.3-2b"):
         self.chat_model = chat
+        self.last_usage = None
 
     def ask(self, question, passages):
         messages, schema = prompt_with_schema(question, passages)
@@ -85,11 +86,16 @@ class LlamaCpp:
         return self.complete(messages, schema, 160)["question"]
 
     def complete(self, messages, schema, max_tokens):
+        self.last_usage = None
         result = post_json(11436, "v1/chat/completions", {
             "model": self.chat_model, "messages": messages,
             "response_format": {"type": "json_schema", "schema": schema},
             "temperature": 0, "max_tokens": max_tokens, "stream": False,
         }, "llama.cpp")
+        usage = result.get("usage")
+        if usage:
+            self.last_usage = {key: usage[key] for key in
+                               ("prompt_tokens", "completion_tokens", "total_tokens") if key in usage}
         choice = result["choices"][0]
         if choice["finish_reason"] == "length":
             raise RuntimeError("The local model exceeded its response token budget.")

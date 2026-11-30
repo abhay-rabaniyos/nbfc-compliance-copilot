@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 from threading import Lock
+from time import perf_counter
 from urllib.parse import urlsplit
 
 from .answer import answer
@@ -13,6 +14,7 @@ from .ingest import DATA, LOCAL, load_passages
 from .library import Library, UPLOAD_LIMIT
 from .local_model import LlamaCpp
 from .reranker import Reranker
+from .tracing import elapsed
 
 ASSETS = Path(__file__).with_name("web_assets")
 STATIC = {
@@ -43,12 +45,19 @@ class Chat:
             not isinstance(turn, str) or not 0 < len(turn.strip()) <= MAX_QUESTION for turn in history
         ):
             raise ValueError("Invalid conversation history.")
+        trace = {"question": question.strip(), "chat_model": getattr(self.model, "chat_model", None)}
+        start = perf_counter()
         with self.inference_lock:
+            rewrite_start = perf_counter()
+            trace["queue_ms"] = elapsed(start)
             query = standalone_question(question.strip(), history, self.model)
+            trace["rewrite_ms"] = elapsed(rewrite_start)
+            trace["search_question"] = query
             passages = self.passages + (self.library.passages() if self.library else [])
             result = answer(query, passages, self.model, encoder=self.encoder,
-                            reranker=self.reranker)
-        answer_id = self.library.record_answer(result["citations"]) if self.library else None
+                            reranker=self.reranker, trace=trace)
+        trace.update(answer=result["answer"], total_ms=elapsed(start))
+        answer_id = self.library.record_answer(result["citations"], trace) if self.library else None
         return {**result, "search_question": query, "answer_id": answer_id}
 
 
@@ -76,6 +85,10 @@ class ChatHandler(BaseHTTPRequestHandler):
             self.send_json({"error": "Open the chat from localhost."}, 403)
             return
         route = urlsplit(self.path).path
+        if route.startswith("/api/traces/"):
+            trace = self.server.chat.library.trace(route.removeprefix("/api/traces/"))
+            self.send_json(trace if trace else {"error": "Trace not found."}, 200 if trace else 404)
+            return
         if route == "/api/documents":
             self.send_json({"documents": self.server.chat.library.documents()})
             return

@@ -121,3 +121,44 @@ function addFeedback(turn, answerId) {
   row.append(comment, ...controls, message);
   turn.append(row);
 }
+
+function addTrace(turn, answerId) {
+  const details = element("details");
+  details.append(element("summary", "Query trace"));
+  details.addEventListener("toggle", async () => {
+    if (!details.open || details.dataset.loaded) return;
+    details.dataset.loaded = "pending";
+    const body = element("div", "Loading trace…");
+    details.append(body);
+    try {
+      const trace = await api("/api/traces/" + encodeURIComponent(answerId));
+      const timing = trace.timing;
+      body.replaceChildren(
+        element("p", "Search question · " + trace.search_question),
+        element("p", [
+          ["Rewrite", trace.rewrite_ms], ["Retrieve", timing.retrieval_ms],
+          ["Generate", timing.generation_ms], ["Total", trace.total_ms]
+        ].map(([label, ms]) => label + " " + Math.round(ms) + " ms").join(" · "))
+      );
+      if (trace.usage?.total_tokens !== undefined) {
+        body.append(element("p", trace.usage.total_tokens + " model tokens"));
+      }
+      const ranked = element("ol");
+      for (const passage of trace.ranked) {
+        const stages = [];
+        if (trace.sent.includes(passage.id)) stages.push("sent to model");
+        if (trace.cited.includes(passage.id)) stages.push("cited");
+        const label = [passage.title, passage.section, "score " + passage.score.toFixed(2),
+                       ...stages].join(" · ");
+        ranked.append(element("li", label));
+      }
+      if (ranked.childElementCount) body.append(ranked);
+      else body.append(element("p", "No passages ranked."));
+    } catch (error) {
+      delete details.dataset.loaded;
+      body.textContent = error.message;
+      details.addEventListener("toggle", () => body.remove(), {once: true});
+    }
+  });
+  turn.append(details);
+}

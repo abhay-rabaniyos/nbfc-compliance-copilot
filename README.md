@@ -118,3 +118,20 @@ Open **Documents** in the browser chat and upload [the fictional loan register S
 Expand the citation, then use **Helpful** or **Needs work** to save a rating and an optional comment. Re-indexing rebuilds the passages from the saved file. Retiring an upload removes it from subsequent searches, and Restore puts it back. The built-in catalog is managed through its JSON file.
 
 The upload limit is 25 MiB. Supported formats are PDF, DOCX, and HTML. The local SQLite database at `.local/library.sqlite` stores uploads, index text, and feedback linked to answer IDs and citation metadata. `--database` selects a separate database for testing. Use `GET /api/feedback` on localhost to review saved feedback.
+
+## Stage 6. Query tracing and answer-quality evaluation
+
+Ask **“What is the complaint acknowledgement deadline, and where should a collector refer a disputed balance?”** and expand **Query trace** under the answer. In the verified run, the Collections Code of Conduct and Grievance Handling Policy ranked first and second. The highest score was **−5.04**, below the **−2.5** confidence cutoff. The app refused, and **Generate 0 ms** confirmed that Granite never received the evidence.
+
+Traces share the answer ID used by feedback. They include the original and rewritten questions, ranked passage IDs and scores, the passages sent to the model, the final citations, stage timings, and token counts when llama.cpp supplies them. The app masks recognizable PAN and Aadhaar patterns before saving trace text and new feedback comments. It stores passage metadata and the answer locally, without duplicating complete source passages or raw prompts in the trace.
+
+```powershell
+& .local/venv/Scripts/python.exe -m copilot --runtime llama-cpp --embedding onnx --rerank --evaluate data/golden-evaluation.json --report-dir .local/reports/stage6
+```
+
+The rerun passed **43 of 50** cases, including **4 of 8** two-document cases and **10 of 10** refusals. All 16 expected sources for the two-document cases were ranked. Five were filtered before Granite received them, and the other 11 were cited. These results point to candidate selection as the next area to improve. The benchmark uses the same fictional cases used to tune the confidence settings.
+
+## Later milestones
+
+- Remaining work includes reproducible packaging, evaluation on a larger corpus, and improving multi-document answer coverage.
+- Public RBI files should be kept under the ignored `data/rbi/` directory. Synthetic source documents, code, and the starter benchmark can be committed. No model weights, runtimes, embeddings, or local traces belong in Git.

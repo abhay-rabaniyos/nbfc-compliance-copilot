@@ -1,8 +1,10 @@
 """Resolve source IDs and enforce the demo's fee-table rules."""
 from dataclasses import asdict
 import re
+from time import perf_counter
 
 from .retrieval import retrieve
+from .tracing import elapsed
 
 REFUSAL = "I could not find this in the approved documents. Please contact the compliance team."
 MIN_RERANK_SCORE = -2.5
@@ -45,9 +47,14 @@ def fee_answer(principal, hits):
 
 
 def answer(question, passages, model=None, archive=False, *, strategy=None, reranker=None,
-           encoder=None):
+           encoder=None, trace=None):
+    start = perf_counter()
     hits = retrieve(question, passages, encoder or model, archive,
                     strategy=strategy, reranker=reranker)
+    timing = {"retrieval_ms": elapsed(start), "generation_ms": 0}
+    candidates = []
+    selected = []
+    usage = None
     claims = []
     principal = requested_principal(question)
     fee = fee_answer(principal, hits)
@@ -60,7 +67,11 @@ def answer(question, passages, model=None, archive=False, *, strategy=None, rera
             candidate_hits = [entry for entry in hits if top_score >= MIN_RERANK_SCORE
                               and entry[1] >= top_score - RERANK_CANDIDATE_MARGIN]
         candidates = [passage for passage, _ in candidate_hits]
-        selected = model.ask(question, candidates) if candidates else []
+        if candidates:
+            generation_start = perf_counter()
+            selected = model.ask(question, candidates)
+            usage = getattr(model, "last_usage", None)
+            timing["generation_ms"] = elapsed(generation_start)
         seen_quotes = set()
         for claim in selected:
             if not isinstance(claim, dict):
@@ -82,4 +93,19 @@ def answer(question, passages, model=None, archive=False, *, strategy=None, rera
         "citations": [{**asdict(passage), "quote": quote} for _, passage, quote in claims],
         "retrieval": [{"id": p.id, "score": round(score, 6)} for p, score in hits],
     }
+    if trace is not None:
+        trace.update({
+            "timing": {**timing, "answer_ms": elapsed(start)},
+            "ranked": [
+                {"id": passage.id, "document": passage.document, "title": passage.title,
+                 "page": passage.page, "section": passage.section, "score": round(score, 6)}
+                for passage, score in hits
+            ],
+            "sent": [passage.id for passage in candidates],
+            "cited": [citation["id"] for citation in result["citations"]],
+            "model_selections": len(selected),
+            "path": "fee_table" if fee else "model" if candidates else "no_generation",
+            "refused": not claims,
+            "usage": usage,
+        })
     return result

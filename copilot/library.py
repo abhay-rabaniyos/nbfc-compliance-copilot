@@ -17,6 +17,7 @@ from docx.opc.exceptions import PackageNotFoundError
 from lxml.etree import XMLSyntaxError
 
 from .ingest import LOCAL, Passage, document_passages
+from .tracing import redact
 
 UPLOAD_LIMIT = 25 * 1024 * 1024
 
@@ -46,6 +47,9 @@ class Library:
                 CREATE TABLE IF NOT EXISTS feedback (
                     answer_id TEXT PRIMARY KEY REFERENCES answers(id), rating TEXT NOT NULL,
                     comment TEXT NOT NULL, updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE TABLE IF NOT EXISTS traces (
+                    answer_id TEXT PRIMARY KEY REFERENCES answers(id), detail TEXT NOT NULL
                 );
             """)
 
@@ -153,14 +157,21 @@ class Library:
             if updated.rowcount != 1:
                 raise ValueError("Uploaded document not found.")
 
-    def record_answer(self, citations):
+    def record_answer(self, citations, trace=None):
         answer_id = uuid4().hex
         sources = [{key: citation[key] for key in ("id", "document", "page", "section")}
                    for citation in citations]
         with self.connection() as db:
             db.execute("INSERT INTO answers (id,sources) VALUES (?,?)",
-                       (answer_id, json.dumps(sources)))
+                       (answer_id, json.dumps(redact(sources))))
+            if trace is not None:
+                db.execute("INSERT INTO traces VALUES (?,?)", (answer_id, json.dumps(redact(trace))))
         return answer_id
+
+    def trace(self, answer_id):
+        with self.connection() as db:
+            row = db.execute("SELECT detail FROM traces WHERE answer_id = ?", (answer_id,)).fetchone()
+        return json.loads(row["detail"]) if row else None
 
     def rate(self, payload):
         answer_id = field(payload, "answer_id", 32)
@@ -175,7 +186,7 @@ class Library:
                 INSERT INTO feedback (answer_id,rating,comment) VALUES (?,?,?)
                 ON CONFLICT(answer_id) DO UPDATE SET rating=excluded.rating,
                     comment=excluded.comment, updated=CURRENT_TIMESTAMP
-            """, (answer_id, rating, comment))
+            """, (answer_id, rating, redact(comment)))
 
     def feedback(self):
         with self.connection() as db:
