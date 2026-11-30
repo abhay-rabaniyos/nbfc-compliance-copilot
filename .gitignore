@@ -1,0 +1,8 @@
+/.local/
+/data/rbi/
+/data/uploads/
+/data/generated/
+__pycache__/
+.pytest_cache/
+.env
+*.sqlite*

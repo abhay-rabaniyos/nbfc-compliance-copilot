@@ -1,0 +1,29 @@
+# FinServe NBFC Compliance Copilot
+
+A local RAG portfolio project for a fictional Indian non-banking financial company. The starter library contains nine synthetic policy documents and three additional image-only OCR fixtures can be generated. The demo uses fictional policy and customer-free examples. Regulatory source collection is a separate milestone.
+
+## Stage 1. Read and cite a fee table
+
+Demo question: **What is the processing fee for a personal loan of INR 75,000?**
+
+1. [Ingestion](copilot/ingest.py) opens the fictional fee schedule PDF, finds the table on page 2, and stores the heading and page alongside the table text.
+2. [Retrieval](copilot/retrieval.py) filters out superseded versions, then BM25 ranks the table as the first matching passage.
+3. [Answering](copilot/answer.py) compares INR 75,000 to the table bands. It selects the row for amounts above 50,000 through 100,000, inclusive.
+4. The response says **INR 899 before applicable taxes** and returns the exact row with the source title, page 2, and section 2.1.
+
+Search the archived catalog with `--archive` to see the old INR 749 rate. Test the band boundary at INR 50,000 and predict which row will be cited before running the query.
+
+## Run on Windows
+
+Prerequisite: PowerShell and `uv` on your PATH. The setup script keeps its downloaded Python runtime, packages, Ollama executable, and models under the repository's ignored `.local` directory.
+
+```powershell
+./scripts/setup-local.ps1 -SkipModels
+$Python = '.local/venv/Scripts/python.exe'
+& $Python -m copilot --inspect
+& $Python -m copilot --keyword-only --ask "What is the processing fee for a personal loan of INR 75,000?"
+& $Python -m copilot --keyword-only --archive --ask "What was the processing fee for a personal loan of INR 75,000?"
+& $Python -m copilot --keyword-only --evaluate data/starter-evaluation.json
+```
+
+The keyword-only baseline handles the demo's structured fee lookup and refuses other questions. The five starter checks cover the current rate, boundary amounts, the archived rate, and a question without supporting evidence. They passed with the bundled Python environment during development.

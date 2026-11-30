@@ -1,0 +1,35 @@
+[
+  {
+    "question": "What is the processing fee for a personal loan of INR 75,000?",
+    "expected": "INR 899",
+    "source": "fees",
+    "page": 2,
+    "section": "2.1 Processing fees"
+  },
+  {
+    "question": "What is the processing fee for a personal loan of INR 50,000?",
+    "expected": "INR 499",
+    "source": "fees",
+    "page": 2,
+    "section": "2.1 Processing fees"
+  },
+  {
+    "question": "What is the processing fee for a personal loan of INR 100,001?",
+    "expected": "INR 1,499",
+    "source": "fees",
+    "page": 2,
+    "section": "2.1 Processing fees"
+  },
+  {
+    "question": "Under the old policy, what was the processing fee for a personal loan of INR 75,000?",
+    "archive": true,
+    "expected": "INR 749",
+    "source": "fees-archive",
+    "page": 2,
+    "section": "2.1 Processing fees"
+  },
+  {
+    "question": "What is the CEO's salary?",
+    "expected": "I could not find this"
+  }
+]

@@ -1,0 +1,92 @@
+[
+  {
+    "id": "fees",
+    "path": "synthetic/fee-schedule.pdf",
+    "title": "FinServe Personal Loan Fee Schedule",
+    "version": "2.0",
+    "effective_date": "2026-01-01",
+    "status": "active",
+    "issuer": "FinServe Capital (fictional)",
+    "document_type": "internal policy"
+  },
+  {
+    "id": "fees-archive",
+    "path": "synthetic/fee-schedule-archive.pdf",
+    "title": "FinServe Personal Loan Fee Schedule (archive)",
+    "version": "1.0",
+    "effective_date": "2025-01-01",
+    "status": "superseded",
+    "issuer": "FinServe Capital (fictional)",
+    "document_type": "internal policy"
+  },
+  {
+    "id": "grievance",
+    "path": "synthetic/grievance.html",
+    "title": "FinServe Grievance Handling Policy",
+    "version": "1.0",
+    "effective_date": "2026-01-01",
+    "status": "active",
+    "issuer": "FinServe Capital (fictional)",
+    "document_type": "internal policy"
+  },
+  {
+    "id": "collections",
+    "path": "synthetic/collections.html",
+    "title": "FinServe Collections Code of Conduct",
+    "version": "1.0",
+    "effective_date": "2026-01-01",
+    "status": "active",
+    "issuer": "FinServe Capital (fictional)",
+    "document_type": "internal policy"
+  },
+  {
+    "id": "kyc",
+    "path": "synthetic/kyc.html",
+    "title": "FinServe KYC Operations SOP",
+    "version": "1.0",
+    "effective_date": "2026-01-01",
+    "status": "active",
+    "issuer": "FinServe Capital (fictional)",
+    "document_type": "SOP"
+  },
+  {
+    "id": "credit",
+    "path": "synthetic/credit.html",
+    "title": "FinServe Credit Operations Policy",
+    "version": "1.0",
+    "effective_date": "2026-01-01",
+    "status": "active",
+    "issuer": "FinServe Capital (fictional)",
+    "document_type": "internal policy"
+  },
+  {
+    "id": "msme",
+    "path": "synthetic/msme.html",
+    "title": "FinServe MSME Product Guide",
+    "version": "1.0",
+    "effective_date": "2026-01-01",
+    "status": "active",
+    "issuer": "FinServe Capital (fictional)",
+    "document_type": "internal policy"
+  },
+  {
+    "id": "gold",
+    "path": "synthetic/gold.html",
+    "title": "FinServe Gold Loan Workflow",
+    "version": "1.0",
+    "effective_date": "2026-01-01",
+    "status": "active",
+    "issuer": "FinServe Capital (fictional)",
+    "document_type": "internal policy"
+  },
+  {
+    "id": "vendors",
+    "path": "synthetic/vendors.html",
+    "title": "FinServe Vendor Oversight SOP",
+    "version": "1.0",
+    "effective_date": "2026-01-01",
+    "status": "active",
+    "issuer": "FinServe Capital (fictional)",
+    "document_type": "SOP"
+  }
+]
