@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Ask questions about the approved FinServe policy library and inspect the source evidence.">
+  <title>FinServe Compliance Copilot</title>
+  <link rel="stylesheet" href="/chat.css">
+  <script src="/chat.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="mark" aria-hidden="true">F</span><div><strong>FinServe</strong><span>Compliance Copilot</span></div></div>
+    <button id="reset" type="button" class="secondary">New chat</button>
+  </header>
+  <main>
+    <section class="workspace" aria-label="Policy chat">
+      <div id="welcome" class="welcome">
+        <h1>Ask about FinServe policy</h1>
+        <p>Find answers in the demo library and open the evidence behind each reply.</p>
+        <div class="prompts" aria-label="Example questions">
+          <button type="button" data-prompt="What is the processing fee for a personal loan of INR 75,000?"><strong>Personal loan fees</strong><span>Check the fee for a ₹75,000 loan.</span></button>
+          <button type="button" data-prompt="What must a FinServe recovery agent say when introducing themselves?"><strong>Recovery calls</strong><span>Check how an agent should introduce themselves.</span></button>
+          <button type="button" data-prompt="What does the reviewer do with address evidence during KYC?"><strong>KYC evidence</strong><span>Check how reviewers handle address evidence.</span></button>
+        </div>
+      </div>
+      <div id="messages" class="messages" role="log" aria-label="Conversation"></div>
+      <div class="compose">
+        <form id="composer">
+          <label for="question">Your question</label>
+          <div class="input-row">
+            <textarea id="question" rows="2" maxlength="1000" placeholder="Ask a policy question or follow up…" required></textarea>
+            <button id="send" type="submit">Send</button>
+          </div>
+        </form>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

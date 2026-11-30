@@ -97,3 +97,16 @@ In the RBI retrieval demo, the first result is **Reserve Bank of India (Digital 
 The combined catalog contains 25 documents and 4,098 passages. The three generated scans contain images only. Ingestion tries Tesseract when it is configured or on PATH, and otherwise uses RapidOCR with the English recognizer downloaded by `-WithOcr`. The English recognizer resolved missing word spaces seen with the package's default model.
 
 **OCR demo question:** Who initials the closing register? The local answer was **“A second employee initials the closing register.”** It cited **FinServe Branch Closing Checklist, page 1, section 10.1**. The OCR path was verified using the bundled Python with packages stored under `.local`. The project virtual environment uses the same OCR requirements.
+
+## Stage 4. Browser chat and follow-ups
+
+From the RAG folder, start the model and browser app:
+
+```powershell
+./scripts/start-llama.ps1
+& .local/venv/Scripts/python.exe -m copilot.web
+```
+
+Open [local chat](http://127.0.0.1:8765/). Select **Personal loan fees**, then ask **“And for ₹100,001?”**. The app carries the loan-fee topic forward, shows the search question, and returns **₹1,499 before taxes**. Expand the citation to see the row on page 2, section 2.1. Select **KYC evidence** and ask **“And for a minor?”** to see Granite rewrite a follow-up and retrieve the minor applicant procedure in section 5.2.
+
+The app uses the synthetic catalog by default. Set `--catalog data/rbi/catalog.json` to use the expanded catalog after installing the OCR dependencies. Each tab keeps its conversation in memory. **New chat** or a page refresh clears the transcript. The app sends the last four resolved questions to the local rewrite step as context.
