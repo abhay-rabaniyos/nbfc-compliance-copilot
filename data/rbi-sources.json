@@ -1,0 +1,80 @@
+[
+  {
+    "id": "digital-lending",
+    "topic": "Digital Lending",
+    "issue_date": "2025-05-08",
+    "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12848"
+  },
+  {
+    "id": "responsible-business-conduct",
+    "topic": "Responsible Business Conduct",
+    "issue_date": "2025-11-28",
+    "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12942"
+  },
+  {
+    "id": "kyc",
+    "topic": "Know Your Customer",
+    "issue_date": "2025-11-28",
+    "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12943"
+  },
+  {
+    "id": "outsourcing",
+    "topic": "Managing Risks in Outsourcing",
+    "issue_date": "2025-11-28",
+    "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12941"
+  },
+  {
+    "id": "credit-facilities",
+    "topic": "Credit Facilities",
+    "issue_date": "2025-11-28",
+    "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12957"
+  },
+  {
+    "id": "scale-based-regulation",
+    "topic": "Framework for Scale Based Regulation",
+    "issue_date": "2025-11-28",
+    "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12965"
+  },
+  {
+    "id": "governance",
+    "topic": "Governance",
+    "issue_date": "2025-11-28",
+    "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12960"
+  },
+  {
+    "id": "asset-classification",
+    "topic": "Income Recognition, Asset Classification and Provisioning",
+    "issue_date": "2025-11-28",
+    "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12948"
+  },
+  {
+    "id": "credit-risk",
+    "topic": "Credit Risk Management",
+    "issue_date": "2025-11-28",
+    "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12954"
+  },
+  {
+    "id": "credit-risk-transfer",
+    "topic": "Transfer and Distribution of Credit Risk",
+    "issue_date": "2025-11-28",
+    "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12952"
+  },
+  {
+    "id": "stressed-assets",
+    "topic": "Resolution of Stressed Assets",
+    "issue_date": "2025-11-28",
+    "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12947"
+  },
+  {
+    "id": "capital-adequacy",
+    "topic": "Prudential Norms on Capital Adequacy",
+    "issue_date": "2025-11-28",
+    "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12959"
+  },
+  {
+    "id": "internal-ombudsman",
+    "topic": "Internal Ombudsman",
+    "issue_date": "2026-01-14",
+    "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13274"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "scan-branch",
+    "path": "generated/branch-checklist.pdf",
+    "title": "FinServe Branch Closing Checklist",
+    "version": "1.0",
+    "effective_date": "2026-01-01",
+    "status": "active",
+    "issuer": "FinServe Capital (fictional)",
+    "document_type": "SOP"
+  },
+  {
+    "id": "scan-grievance",
+    "path": "generated/complaint-note.pdf",
+    "title": "FinServe Complaint Handover",
+    "version": "1.0",
+    "effective_date": "2026-01-01",
+    "status": "active",
+    "issuer": "FinServe Capital (fictional)",
+    "document_type": "SOP"
+  },
+  {
+    "id": "scan-gold",
+    "path": "generated/packet-log.pdf",
+    "title": "FinServe Packet Movement Log",
+    "version": "1.0",
+    "effective_date": "2026-01-01",
+    "status": "active",
+    "issuer": "FinServe Capital (fictional)",
+    "document_type": "SOP"
+  }
+]

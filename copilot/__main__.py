@@ -8,7 +8,7 @@ from .answer import answer
 from .encoder import Encoder
 from .evaluation import evaluate, write_report
 from .ingest import DATA, load_passages
-from .local_model import Ollama
+from .local_model import LlamaCpp, Ollama
 from .reranker import Reranker
 from .retrieval import retrieve
 
@@ -24,6 +24,7 @@ def main():
     parser.add_argument("--no-llm", action="store_true", help="Skip generative answers.")
     parser.add_argument("--embedding", choices=("ollama", "onnx"), default="ollama")
     parser.add_argument("--model", help="Model name or alias served by the selected runtime.")
+    parser.add_argument("--runtime", choices=("ollama", "llama-cpp"), default="ollama")
     parser.add_argument("--archive", action="store_true", help="Search superseded documents.")
     parser.add_argument("--strategy", choices=STRATEGIES)
     parser.add_argument("--rerank", action="store_true")
@@ -49,10 +50,11 @@ def main():
             result = {"documents": len({p.document for p in passages}), "passages": len(passages)}
             print(json.dumps(result, indent=2))
             return 0
-        ollama = Ollama(chat=args.model or "granite3.3:2b")
+        ollama = Ollama(chat=args.model if args.runtime == "ollama" and args.model
+                        else "granite3.3:2b")
         model = None
         if not (args.keyword_only or args.no_llm or args.retrieval_only):
-            model = ollama
+            model = LlamaCpp(args.model or "granite-3.3-2b") if args.runtime == "llama-cpp" else ollama
         encoder = Encoder() if args.embedding == "onnx" else None
         if not args.keyword_only and encoder is None:
             encoder = ollama

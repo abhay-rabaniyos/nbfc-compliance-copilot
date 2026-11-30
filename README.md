@@ -60,3 +60,40 @@ For the question that combines an incomplete MSME cash-flow review with a gold p
 ```powershell
 & $Python -m copilot --no-llm --embedding onnx --rerank --compare without-reranking --evaluate data/golden-evaluation.json --retrieval-only --report-dir .local/reports/rerank
 ```
+
+## Stage 3. Generate from retrieved evidence
+
+The Windows demo uses **Granite 3.3 2B with llama.cpp**. The local model selects a quote and a source ID. The app validates both and uses the source's wording in the answer. In the first run, a paraphrase incorrectly named FinServe as the agency. Returning the approved text avoids that kind of unsupported addition.
+
+**Measured answer:** “A recovery agent introduces themselves by name, gives the agency name and states they represent FinServe Capital.” The demo cited **FinServe Collections Code of Conduct, section 4.1** and also included the source's borrower identity check before discussing the balance.
+
+```powershell
+./scripts/setup-llama.ps1
+$Python = '.local/venv/Scripts/python.exe'
+& $Python -m copilot --runtime llama-cpp --embedding onnx --rerank --ask "What must a FinServe recovery agent say when introducing themselves?"
+& $Python -m copilot --runtime llama-cpp --embedding onnx --rerank --evaluate data/golden-evaluation.json --report-dir .local/reports/answers
+```
+
+After setup, use `./scripts/start-llama.ps1` to start the local model again without downloads. The server listens on loopback and uses zero API keys. Ollama remains available through `./scripts/setup-local.ps1` and `--runtime ollama`.
+
+The calibrated run passed **43 of 50** exact-answer and citation checks on the starter corpus. It passed **10 of 10** refusal cases, up from **4 of 10** before applying a minimum retrieval score and narrowing the evidence sent to Granite. Warm p95 was **1.27 seconds** for this run. The initial cold model request took about **25 seconds**. The thresholds were tuned on these same cases, so separate validation is still needed. Multi-document questions passed **4 of 8** and are the largest remaining weakness in this benchmark.
+
+## RBI corpus and scanned sources
+
+```powershell
+./scripts/setup-local.ps1 -SkipModels -WithOcr
+./scripts/setup-reranker.ps1
+$Python = '.local/venv/Scripts/python.exe'
+& $Python scripts/generate_demo_pdfs.py
+& $Python scripts/fetch_rbi.py
+& $Python -m copilot --catalog data/rbi/catalog.json --keyword-only --rerank --search "What is the cooling-off period for a digital loan?"
+& $Python -m copilot --catalog data/rbi/catalog.json --document rbi-digital-lending --runtime llama-cpp --embedding onnx --rerank --ask "What do the RBI Digital Lending Directions say about the cooling-off period?"
+```
+
+The collection script follows the selected [RBI source pages](data/rbi-sources.json), validates the file format, and records the official URL, version label, issue date, and checksum. This session saved 13 official HTML snapshots because RBI's PDF endpoint served a rejection page. HTML sources cite their section and official URL. The original target of 400 PDF pages is still open.
+
+In the RBI retrieval demo, the first result is **Reserve Bank of India (Digital Lending) Directions, 2025, section 10, Cooling-off period**. The citation links directly to the section anchor. When a question names one direction, `--document` narrows the catalog to it. The broader catalog can surface unrelated policies that use similar terms, such as cooling periods for technical write-offs.
+
+The combined catalog contains 25 documents and 4,098 passages. The three generated scans contain images only. Ingestion tries Tesseract when it is configured or on PATH, and otherwise uses RapidOCR with the English recognizer downloaded by `-WithOcr`. The English recognizer resolved missing word spaces seen with the package's default model.
+
+**OCR demo question:** Who initials the closing register? The local answer was **“A second employee initials the closing register.”** It cited **FinServe Branch Closing Checklist, page 1, section 10.1**. The OCR path was verified using the bundled Python with packages stored under `.local`. The project virtual environment uses the same OCR requirements.
