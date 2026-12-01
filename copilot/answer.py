@@ -9,6 +9,11 @@ from .tracing import elapsed
 REFUSAL = "I could not find this in the approved documents. Please contact the compliance team."
 MIN_RERANK_SCORE = -2.5
 RERANK_CANDIDATE_MARGIN = 5.0
+FINSERVE_OVERVIEW = re.compile(
+    r"(?:(?:what|who) (?:is|are) |(?:tell me about|describe|explain) )(?:(?:the|a) )?"
+    r"(?:fin\s*serve|finserev)(?: capital)?[?.!]*", re.I
+)
+OVERVIEW_SECTION = "7.2 FinServe Capital overview"
 FEE_QUESTION = re.compile(r"\bprocessing fee\b", re.I)
 PRINCIPAL = re.compile(
     r"\bpersonal loan(?:\s+(?:amount|principal))?\s+(?:of\s+|for\s+)?"
@@ -49,8 +54,13 @@ def fee_answer(principal, hits):
 def answer(question, passages, model=None, archive=False, *, strategy=None, reranker=None,
            encoder=None, trace=None):
     start = perf_counter()
-    hits = retrieve(question, passages, encoder or model, archive,
-                    strategy=strategy, reranker=reranker)
+    overview_requested = bool(FINSERVE_OVERVIEW.fullmatch(" ".join(question.split())))
+    if overview_requested:
+        overview = [p for p in passages if p.document == "msme" and p.section == OVERVIEW_SECTION]
+        hits = retrieve("FinServe Capital overview", overview, archive=archive, strategy="keyword")
+    else:
+        hits = retrieve(question, passages, encoder or model, archive,
+                        strategy=strategy, reranker=reranker)
     timing = {"retrieval_ms": elapsed(start), "generation_ms": 0}
     candidates = []
     selected = []
@@ -58,7 +68,10 @@ def answer(question, passages, model=None, archive=False, *, strategy=None, rera
     claims = []
     principal = requested_principal(question)
     fee = fee_answer(principal, hits)
-    if fee:
+    if overview_requested and hits:
+        passage = hits[0][0]
+        claims.append((passage.text, passage, passage.text))
+    elif fee:
         claims.append(fee)
     elif model is not None and hits and principal is None:
         candidate_hits = hits
@@ -104,7 +117,8 @@ def answer(question, passages, model=None, archive=False, *, strategy=None, rera
             "sent": [passage.id for passage in candidates],
             "cited": [citation["id"] for citation in result["citations"]],
             "model_selections": len(selected),
-            "path": "fee_table" if fee else "model" if candidates else "no_generation",
+            "path": ("document_overview" if overview_requested and claims else
+                     "fee_table" if fee else "model" if candidates else "no_generation"),
             "refused": not claims,
             "usage": usage,
         })

@@ -84,6 +84,22 @@ class DemoTests(unittest.TestCase):
                         strategy="keyword", reranker=reranker)
         self.assertEqual(output["answer"], REFUSAL)
 
+    def test_finserve_identity_cites_company_overview(self):
+        for question in ("what is finserve", "What is Finserev?", "Tell me about FinServe Capital."):
+            with self.subTest(question=question):
+                trace = {}
+                output = answer(question, self.passages, model=object(), trace=trace)
+                self.assertIn("fictional Indian non-banking financial company", output["answer"])
+                citation, = output["citations"]
+                self.assertEqual(citation["section"], "7.2 FinServe Capital overview")
+                self.assertEqual(trace["path"], "document_overview")
+                self.assertEqual(trace["sent"], [])
+
+    def test_finserve_identity_refuses_when_overview_is_outside_the_catalog(self):
+        output = answer("What is FinServe?", [p for p in self.passages if p.document != "msme"],
+                        model=object())
+        self.assertEqual(output["answer"], REFUSAL)
+
 
 if __name__ == "__main__":
     unittest.main()
